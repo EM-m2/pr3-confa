@@ -1,0 +1,211 @@
+ПРАКТИЧЕСКАЯ РАБОТА №3 — КОНФИГУРАЦИОННОЕ УПРАВЛЕНИЕ
+Вариант 14. Ассемблер и интерпретатор УВМ.
+Команды для защиты первых трёх этапов (macOS, терминал VS Code).
+
+============================================================
+1. СКАЧИВАНИЕ ПРОЕКТА С GITHUB
+============================================================
+
+Скопировать HTTPS-ссылку на репозиторий: GitHub -> Code -> HTTPS.
+Вместо URL_РЕПОЗИТОРИЯ подставить настоящую ссылку.
+
+    git clone URL_РЕПОЗИТОРИЯ pr3
+    cd pr3
+
+Если проект уже скачан, достаточно открыть его папку в терминале.
+Для обновления локальной ветки main (при отсутствии своих изменений):
+
+    git switch main
+    git pull --ff-only
+
+Создание виртуального окружения и установка зависимостей:
+
+    python3 -m venv .venv
+    source .venv/bin/activate
+    python -m pip install -r requirements.txt
+
+Проверка библиотеки PyYAML:
+
+    python -c "import yaml; print(yaml.__version__)"
+
+В Windows PowerShell вместо первых двух команд окружения:
+    py -m venv .venv
+    .\.venv\Scripts\Activate.ps1
+Затем те же команды python и git. Для вывода файлов вместо cat — Get-Content.
+
+============================================================
+2. ПЕРЕКЛЮЧЕНИЕ МЕЖДУ КОММИТАМИ (ПОКАЗ ЭТАПОВ)
+============================================================
+
+Проверить состояние проекта и историю коммитов:
+
+    git status
+    git log --oneline
+
+Найти хеши трёх коммитов по сообщениям:
+
+Этап 1: feat(assembler): add YAML parsing and intermediate representation
+Этап 2: feat(assembler): implement machine code generation
+Этап 3: feat(interpreter): implement memory operations and XML dump
+
+Хеш — первые символы в начале строки git log --oneline.
+В командах ниже HASH_1, HASH_2, HASH_3 нужно заменить реальными хешами.
+
+Переключиться на первый этап:
+
+    git switch --detach HASH_1
+
+Переключиться на второй этап:
+
+    git switch --detach HASH_2
+
+Переключиться на третий этап:
+
+    git switch --detach HASH_3
+
+Посмотреть, какой коммит открыт сейчас:
+
+    git log -1 --oneline
+
+Вернуться к последней версии основной ветки:
+
+    git switch main
+
+ВАЖНО:
+- Перед переключением проверить git status. Не терять несохранённые изменения.
+- git switch --detach не удаляет коммиты и не изменяет историю GitHub.
+- Не использовать git reset --hard и git push --force для демонстрации этапов.
+- Виртуальное окружение сохраняется при переключении коммитов.
+- Если в проекте остались файлы program.bin, copy.bin или dump.xml от
+  предыдущих запусков, они не означают, что текущий этап их создал.
+
+============================================================
+3. ЭТАП 1 — ПРОМЕЖУТОЧНОЕ ПРЕДСТАВЛЕНИЕ
+============================================================
+
+    git switch --detach HASH_1
+    python -m src.assembler --input examples/spec.yaml --output program.bin --test
+
+Ожидаемый вывод:
+
+    A=31, B=17, C=649
+    A=42, B=15, C=538
+    A=11, B=127, C=48
+    A=20, B=87, C=16, D=77
+
+На первом этапе бинарный файл ещё не создаётся.
+Показать преподавателю совпадение полей A, B, C, D с методичкой.
+
+Автоматические тесты:
+
+    python -m unittest discover -s tests -v
+
+Ожидается: Ran 5 tests, OK.
+
+============================================================
+4. ЭТАП 2 — ФОРМИРОВАНИЕ МАШИННОГО КОДА
+============================================================
+
+    git switch --detach HASH_2
+    python -m src.assembler --input examples/spec.yaml --output program.bin --test
+
+Ожидаемый вывод:
+
+    Размер файла: 20 байт
+    0x5F, 0x24, 0x51, 0x00, 0x00
+    0xEA, 0x43, 0x43, 0x00, 0x00
+    0xCB, 0x1F, 0x06, 0x00, 0x00
+    0xD4, 0x15, 0xD2, 0x04, 0x00
+
+Проверить содержимое и размер бинарного файла (macOS):
+
+    xxd -g 1 program.bin
+    wc -c program.bin
+
+В Windows PowerShell: Format-Hex program.bin; (Get-Item program.bin).Length
+
+Должно быть 20 байт: 4 команды по 5 байт.
+
+Автоматические тесты:
+
+    python -m unittest discover -s tests -v
+
+Ожидается: Ran 11 tests, OK.
+
+============================================================
+5. ЭТАП 3 — ИНТЕРПРЕТАТОР И ОПЕРАЦИИ С ПАМЯТЬЮ
+============================================================
+
+    git switch --detach HASH_3
+
+Ассемблирование программы копирования массива:
+
+    python -m src.assembler --input examples/copy.yaml --output copy.bin
+
+Ожидаемый вывод: Размер файла: 90 байт (18 команд по 5 байт).
+
+Запуск интерпретатора и создание XML-дампа нового массива:
+
+    python -m src.interpreter --input copy.bin --output dump.xml --start 200 --end 202
+    cat dump.xml
+
+Ожидаемое содержимое:
+
+    <?xml version='1.0' encoding='utf-8'?>
+    <memory>
+        <cell address="200">10</cell>
+        <cell address="201">20</cell>
+        <cell address="202">30</cell>
+    </memory>
+
+Проверка исходного массива:
+
+    python -m src.interpreter --input copy.bin --output source.xml --start 100 --end 102
+    cat source.xml
+
+Ожидаемое содержимое:
+
+    <?xml version='1.0' encoding='utf-8'?>
+    <memory>
+        <cell address="100">10</cell>
+        <cell address="101">20</cell>
+        <cell address="102">30</cell>
+    </memory>
+
+Исходный массив [10, 20, 30] скопирован из адресов 100–102 в 200–202.
+Команда MIN кодируется ассемблером, но не исполняется интерпретатором:
+её выполнение относится к четвёртому этапу.
+
+Автоматические тесты:
+
+    python -m unittest discover -s tests -v
+
+Ожидается: Ran 16 tests, OK.
+
+============================================================
+6. ДОПОЛНИТЕЛЬНЫЕ КОМАНДЫ
+============================================================
+
+Справка ассемблера:
+    python -m src.assembler --help
+
+Справка интерпретатора (на третьем этапе):
+    python -m src.interpreter --help
+
+Запуск ассемблера через скрипт (macOS/Linux):
+    ./run.sh --input examples/spec.yaml --output program.bin --test
+
+Если скрипт не исполняется, можно запустить через sh:
+    sh run.sh --input examples/spec.yaml --output program.bin --test
+
+Если возникла ошибка No module named 'yaml':
+    source .venv/bin/activate
+    python -m pip install -r requirements.txt
+
+После защиты вернуться на основную ветку:
+    git switch main
+    git status
+
+Примечание: команды и ожидаемые результаты составлены по коду первых
+трёх этапов из чата. Фактические хеши, адрес GitHub и состояние локального
+проекта не предоставлены. Количество тестов указано для приведённого кода.
