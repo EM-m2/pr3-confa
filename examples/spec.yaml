@@ -1,0 +1,16 @@
+- op: LOAD
+  B: 17
+  C: 649
+
+- op: READ
+  B: 15
+  C: 538
+
+- op: WRITE
+  B: 127
+  C: 48
+
+- op: MIN
+  B: 87
+  C: 16
+  D: 77
